@@ -60,7 +60,7 @@ Every fenced code block in a reply gets a **Run** button with its output (and
 any error) underneath:
 
 - **Python** runs on [Pyodide](https://pyodide.org) `314.0.8` — the same version
-  as Muhammad AI — inside a module Web Worker. The engine is downloaded on the
+  as Muhammad AI — inside a Web Worker. The engine is downloaded on the
   first run only (~10 MB), output is captured through `setStdout`/`setStderr`,
   a traceback is shown as `Type: message (line N)`, and a run that takes longer
   than 15s is terminated. `input()` is refused with a clear message.

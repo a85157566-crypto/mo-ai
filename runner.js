@@ -1,7 +1,7 @@
 /* Mo AI — in-browser code runner and lazy libraries.
  *
  * Same pieces as Muhammad AI, same pinned versions, all loaded on demand:
- *   Python    Pyodide 314.0.8 in a module worker (killed on timeout)
+ *   Python    Pyodide 314.0.8 in a Web Worker (killed on timeout)
  *   JS        a sandboxed iframe
  *   Code      highlight.js 11.9.0
  *   Diagrams  Mermaid 12.4.1
@@ -228,7 +228,7 @@
   /* ── Python: Pyodide in a module worker, exactly like Muhammad AI ────── */
 
   var PY_WORKER_SRC = [
-    "import {loadPyodide} from '" + PYODIDE_BASE + "pyodide.mjs';",
+    'importScripts("' + PYODIDE_BASE + 'pyodide.js");',
     'let py = null;',
     'function clean(x) {',
     "  const raw = String((x && x.message) || x || '');",
@@ -267,7 +267,7 @@
   function pyWorker() {
     if (pyw) return pyw;
     var url = URL.createObjectURL(new Blob([PY_WORKER_SRC], { type: 'text/javascript' }));
-    pyw = { w: new Worker(url, { type: 'module' }), id: 0, ready: false };
+    pyw = { w: new Worker(url), id: 0, ready: false };
     return pyw;
   }
 
