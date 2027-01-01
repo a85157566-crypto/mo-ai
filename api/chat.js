@@ -1,12 +1,19 @@
-// /api/chat — server-side proxy to OpenRouter for Mo AI.
+// /api/chat — server-side proxy to OpenRouter for Mo AI, with a Groq fallback.
 //
-// The key lives in the Vercel project environment (OPENROUTER_API_KEY) and is
-// never sent to the browser. The frontend calls this route only when the
-// visitor has no OpenRouter key of their own; a visitor who pastes a key in
-// the app talks to OpenRouter directly and never touches this function.
+// The keys live in the Vercel project environment (OPENROUTER_API_KEY,
+// GROQ_API_KEY) and are never sent to the browser. The frontend calls this
+// route only when the visitor has no OpenRouter key of their own; a visitor
+// who pastes a key in the app talks to OpenRouter directly and never touches
+// this function.
 //
 // Environment:
 //   OPENROUTER_API_KEY  required — the shared key
+//   GROQ_API_KEY        optional — free-tier Groq key; when OpenRouter answers
+//                       429 or 5xx (or can't be reached) the request is retried
+//                       once on Groq so the visitor gets an answer instead of
+//                       an error
+//   GROQ_MODEL          optional — Groq model for that fallback
+//                       (default: openai/gpt-oss-120b)
 //   MOAI_ALLOW_PAID     set to "1" to let the shared key run paid models
 //                       (default: free models only, so the shared key can't
 //                       run up a bill through a public page)
@@ -73,6 +80,13 @@ const ALLOWED_MODELS = new Set([
 // to 1024 output tokens per image and is the cheapest model in the list.
 const VISION_MODEL = 'google/gemini-3.5-flash-lite';
 
+// Groq is the fallback when OpenRouter rate-limits the shared free key.
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_DEFAULT_MODEL = 'openai/gpt-oss-120b';
+// Groq's free tier meters tokens per minute, so an oversized conversation is
+// skipped instead of being turned into a different error for the visitor.
+const GROQ_MAX_BODY_CHARS = 24000;
+
 const MAX_TOKENS_CAP = 2048;
 const MAX_BODY_CHARS = 3 * 1024 * 1024;
 const MAX_MESSAGES = 60;
@@ -103,6 +117,51 @@ function num(value, min, max, fallback) {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(Math.max(n, min), max);
+}
+
+// One attempt on Groq. Returns null when no fallback is possible (no key, a
+// payload Groq can't take), otherwise { ok, status, text } in OpenRouter's
+// OpenAI-compatible shape, which is what the frontend already parses.
+async function callGroq(payload) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) return null;
+  // The default Groq model has no vision: leave image turns to OpenRouter.
+  if (payload.messages.some(m => Array.isArray(m.content))) return null;
+
+  const model = process.env.GROQ_MODEL || GROQ_DEFAULT_MODEL;
+  const groqPayload = {
+    model,
+    messages: payload.messages,
+    temperature: payload.temperature,
+    top_p: payload.top_p,
+    max_tokens: payload.max_tokens,
+    stream: false
+  };
+  // gpt-oss reasons before answering; low effort keeps the fallback quick.
+  if (/^openai\/gpt-oss/.test(model)) groqPayload.reasoning_effort = 'low';
+
+  let serialized;
+  try {
+    serialized = JSON.stringify(groqPayload);
+  } catch (e) {
+    return null;
+  }
+  if (serialized.length > GROQ_MAX_BODY_CHARS) return null;
+
+  try {
+    const upstream = await fetch(GROQ_URL, {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + key,
+        'Content-Type': 'application/json'
+      },
+      body: serialized
+    });
+    const text = await upstream.text();
+    return { ok: upstream.ok, status: upstream.status, text };
+  } catch (err) {
+    return { ok: false, status: 502, text: '' };
+  }
 }
 
 module.exports = async function handler(req, res) {
@@ -173,24 +232,53 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  try {
-    const sendUpstream = () => fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': 'Bearer ' + key,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://mo-ai-mocha.vercel.app',
-        'X-Title': 'Mo AI'
-      },
-      body: serialized
-    });
+  const sendJson = (status, text, provider) => {
+    res.status(status);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('X-MoAI-Provider', provider);
+    return res.send(text);
+  };
 
-    let upstream = await sendUpstream();
+  const sendUpstream = () => fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + key,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': 'https://mo-ai-mocha.vercel.app',
+      'X-Title': 'Mo AI'
+    },
+    body: serialized
+  });
+
+  let upstream;
+  try {
+    upstream = await sendUpstream();
+  } catch (err) {
+    // OpenRouter unreachable: the fallback is the only way to answer.
+    const fallback = await callGroq(payload);
+    if (fallback && fallback.ok) return sendJson(fallback.status, fallback.text, 'groq');
+    return res.status(502).json({
+      error: { message: 'Upstream request failed: ' + ((err && err.message) || 'unknown') }
+    });
+  }
+
+  if (upstream.status === 429 || upstream.status >= 500) {
+    // Rate limit or upstream outage on the shared key: answer from Groq.
+    const fallback = await callGroq(payload);
+    if (fallback && fallback.ok) return sendJson(fallback.status, fallback.text, 'groq');
+
     if (upstream.status === 429) {
-      // Free shared-key models have tight limits. Retry once after a brief
-      // pause; never fan out or retry other upstream errors.
+      // No usable fallback. Free shared-key models have tight limits, so
+      // retry once after a brief pause; never fan out or retry other
+      // upstream errors.
       await new Promise(resolve => setTimeout(resolve, 3000));
-      upstream = await sendUpstream();
+      try {
+        upstream = await sendUpstream();
+      } catch (err) {
+        return res.status(502).json({
+          error: { message: 'Upstream request failed: ' + ((err && err.message) || 'unknown') }
+        });
+      }
       if (upstream.status === 429) {
         return res.status(429).json({
           error: {
@@ -199,14 +287,8 @@ module.exports = async function handler(req, res) {
         });
       }
     }
-
-    const text = await upstream.text();
-    res.status(upstream.status);
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    return res.send(text);
-  } catch (err) {
-    return res.status(502).json({
-      error: { message: 'Upstream request failed: ' + ((err && err.message) || 'unknown') }
-    });
   }
+
+  const text = await upstream.text();
+  return sendJson(upstream.status, text, 'openrouter');
 };
