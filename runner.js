@@ -30,7 +30,7 @@
   var queue = [];
   var active = null;
   var seq = 0;
-  var py = { frame: null, ready: false };
+  var py = { frame: null, ready: false, waiting: null };
 
   function hash(code) {
     var h = 5381;
@@ -162,6 +162,7 @@
     if (job.kind === 'python') {
       py.frame = null;
       py.ready = false;
+      py.waiting = null;
     }
     active = null;
     setResult(job, { state: 'done', status: '', error: 'Stopped.' });
@@ -247,18 +248,19 @@
         finish(job);
       }
     };
-    if (py.ready) post();
-    else {
-      var onReady = function (e) {
-        if (e.source !== f.contentWindow) return;
-        var d = e.data || {};
-        if (d.moaiPy === 'ready') {
-          window.removeEventListener('message', onReady);
-          py.ready = true;
+    if (py.ready) {
+      post();
+    } else {
+      // The harness announces itself with {kind:'ready'} once its listener is
+      // installed; the message handler below calls this then. If that message
+      // is somehow missed, post anyway after a few seconds.
+      py.waiting = post;
+      setTimeout(function () {
+        if (py.waiting === post) {
+          py.waiting = null;
           post();
         }
-      };
-      window.addEventListener('message', onReady);
+      }, 6000);
     }
     job.timer = setTimeout(function () {
       if (active !== job) return;
@@ -279,6 +281,9 @@
     if (d.moaiPy && e.source === (py.frame && py.frame.contentWindow)) {
       if (d.kind === 'ready') {
         py.ready = true;
+        var waiting = py.waiting;
+        py.waiting = null;
+        if (waiting) waiting();
         return;
       }
       if (d.id !== job.id || job.kind !== 'python') return;
