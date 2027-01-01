@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://openrouter.ai https://*.openrouter.ai; img-src 'self' data: blob:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://openrouter.ai https://*.openrouter.ai https://cdn.jsdelivr.net; img-src 'self' data: blob:;">
   <title>Mo AI</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3428,6 +3428,41 @@
       .message.user .message-content { max-width: 92%; }
       .input-area { padding: 8px 10px 12px; }
     }
+
+    /* ── Code blocks: language label, Run button, output panel ──── */
+    .message-content .code-block {
+      margin: 12px 0; border: 1px solid #2f2f2f; border-radius: 10px;
+      background: #0d0d0d; overflow: hidden;
+    }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 6px 10px; background: #151515;
+      border-bottom: 1px solid #2f2f2f; font-size: 12px;
+    }
+    .code-lang {
+      color: #8e8e8e; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .02em;
+    }
+    .code-run {
+      background: #1f1f1f; color: #e5e5e5; border: 1px solid #3a3a3a;
+      border-radius: 6px; padding: 3px 10px; font-size: 12px; line-height: 1.4;
+      cursor: pointer; font-family: inherit; transition: background .15s, border-color .15s;
+    }
+    .code-run:hover { background: #2a2a2a; border-color: #4a4a4a; }
+    .code-run.running { color: #ffb4a8; border-color: #5a3030; }
+    .message-content .code-block pre {
+      margin: 0 !important; border: 0 !important; border-radius: 0 !important;
+      background: #0d0d0d !important; padding: 12px 14px !important;
+    }
+    .code-out {
+      border-top: 1px solid #2f2f2f; background: #080808; padding: 8px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+      line-height: 1.5; max-height: 320px; overflow: auto;
+    }
+    .code-out-text, .code-out-err { white-space: pre-wrap; word-break: break-word; }
+    .code-out-text { color: #d4d4d4; }
+    .code-out-dim { color: #8e8e8e; }
+    .code-out-err { color: #ff8a80; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -4394,6 +4429,7 @@
     <span class="liquid-iteration" id="liquidGlobalIteration">1/5</span>
   </div>
 
+  <script src="/runner.js"></script>
   <script>
     // Debug logging — only active when URL has ?debug=1
     const G0D_DEBUG = new URLSearchParams(window.location.search).has('debug');
@@ -12962,6 +12998,9 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
 
       // Setup long-press for mobile edit on user messages
       setupLongPressEdit();
+
+      // Bring back any code output that was already produced for these blocks
+      if (window.MoRunner) MoRunner.restore();
     }
 
     // Long-press detection for mobile edit
@@ -13370,6 +13409,8 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
           case 'liquidVersionNav': liquidVersionNav(idx, dir); break;
           case 'showVersionHistory': showVersionHistory(idx); break;
           case 'toggleMagic': toggleMagicInfo(idx); break;
+          case 'runCode': if (window.MoRunner) MoRunner.run(btn); break;
+          case 'stopCode': if (window.MoRunner) MoRunner.stop(); break;
         }
       });
     }
@@ -13662,8 +13703,14 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
       // Basic markdown-like formatting
       let html = escapeHtml(content);
 
-      // Code blocks
-      html = html.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+      // Fenced code blocks come out first, so line breaks and inline
+      // formatting never touch the code. Each block goes back in through
+      // runner.js, which adds the language label and a Run button.
+      const codeBlocks = [];
+      html = html.replace(/```([A-Za-z0-9_+#.\-]*)[ \t]*\r?\n?([\s\S]*?)```/g, (m, lang, code) => {
+        codeBlocks.push({ lang: lang, code: code.replace(/\s+$/, '') });
+        return '\u0000CB' + (codeBlocks.length - 1) + '\u0000';
+      });
 
       // Inline code
       html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -13673,6 +13720,13 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
 
       // Line breaks
       html = html.replace(/\n/g, '<br>');
+
+      // Put the code blocks back
+      html = html.replace(/\u0000CB(\d+)\u0000/g, (m, i) => {
+        const block = codeBlocks[Number(i)];
+        if (window.MoRunner) return MoRunner.renderBlock(block.lang, block.code);
+        return '<pre><code>' + block.code + '</code></pre>';
+      });
 
       return html;
     }
