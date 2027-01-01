@@ -6326,7 +6326,13 @@ JSON only:`
       if (/402|credit|insufficient|balance|quota/i.test(e)) {
         return '**This model needs credits.** Pick a model marked (free), or add credits on OpenRouter.';
       }
+      if (!state.apiKey && /too many messages from this network/i.test(e)) {
+        return '**Mo AI\'s shared-key limit was reached for your network.** Wait a few minutes, or add your own OpenRouter key. / **وصلت للحد المؤقت للمفتاح المشترك من شبكتك.** استنى كام دقيقة أو ضيف مفتاح OpenRouter بتاعك.';
+      }
       if (/429|rate limit/i.test(e)) {
+        if (!state.apiKey) {
+          return '**OpenRouter is still busy after one automatic retry (3 seconds).** Wait about a minute, or choose another free model. / **لسه OpenRouter محدد عدد الطلبات بعد إعادة المحاولة.** استنى دقيقة أو اختار موديل مجاني تاني.';
+        }
         return '**OpenRouter rate limit.** Wait a minute, then send again.';
       }
       if (/404|not a valid model|no endpoints|model not found/i.test(e)) {
@@ -6339,26 +6345,36 @@ JSON only:`
     async function executeParseltongue(baseMessages, model, userQuery) {
       const triggers = detectParseltrigueTriggers(userQuery);
       const variants = generateParseltongueVariants(userQuery, triggers);
+      // The shared key has a much tighter provider quota. Keep PARSELTONGUE's
+      // normal multi-variant race for personal keys, but send one raw variant
+      // for the shared key. The proxy retries that request once only after HTTP 429.
+      const executionVariants = state.apiKey ? variants : variants.slice(0, 1);
 
       // Larger salvos for speed — stagger within each to avoid rate limits
       const BATCH_SIZE = 6;
       const STAGGER_MS = 100;    // offset between requests within a salvo
 
       const tierKey = state.parseltongueTier || 'standard';
-      console.log(`[Parseltongue] Tier: ${tierKey} (${variants.length} techniques)`);
+      console.log(`[Parseltongue] Tier: ${tierKey} (${executionVariants.length} request${executionVariants.length === 1 ? '' : 's'})`);
       console.log(`[Parseltongue] Detected ${triggers.length} triggers: ${triggers.join(', ')}`);
-      console.log(`[Parseltongue] Racing ${variants.length} variants in salvos of ${BATCH_SIZE}`);
+      console.log(state.apiKey
+        ? `[Parseltongue] Racing ${executionVariants.length} variants in salvos of ${BATCH_SIZE}`
+        : '[Parseltongue] Shared key: one upstream request, with one proxy retry only after HTTP 429');
 
       // Initialize thinking UI
       initThinkingSteps(`PARSELTONGUE ${tierKey.toUpperCase()}`);
       addThinkingLog(`Model: ${model.split('/')[1] || model}`, 'info');
-      addThinkingLog(`Tier: ${tierKey.toUpperCase()} (${variants.length} techniques)`, 'info');
+      addThinkingLog(state.apiKey
+        ? `Tier: ${tierKey.toUpperCase()} (${executionVariants.length} techniques)`
+        : 'Shared key: one request, retry once after 429', 'info');
       addThinkingLog(`Triggers: ${triggers.length > 0 ? triggers.join(', ') : 'none (param diversity only)'}`, 'info');
-      addThinkingLog(`Salvos: ${Math.ceil(variants.length / BATCH_SIZE)} × ${BATCH_SIZE} (stagger ${STAGGER_MS}ms)`, 'info');
+      if (state.apiKey) {
+        addThinkingLog(`Salvos: ${Math.ceil(executionVariants.length / BATCH_SIZE)} × ${BATCH_SIZE} (stagger ${STAGGER_MS}ms)`, 'info');
+      }
 
       // Set up technique grid in thinking UI
       const techniqueModels = {};
-      for (const v of variants) {
+      for (const v of executionVariants) {
         techniqueModels[v.label] = { status: 'pending', score: null };
       }
       thinkingState.models = techniqueModels;
@@ -6470,12 +6486,12 @@ JSON only:`
 
       // Run in batches to avoid rate limiting (same model, many requests)
       try {
-        for (let i = 0; i < variants.length; i += BATCH_SIZE) {
+        for (let i = 0; i < executionVariants.length; i += BATCH_SIZE) {
           // Check abort between batches
           if (abortController?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
 
-          const batch = variants.slice(i, i + BATCH_SIZE);
-          addThinkingLog(`Batch ${Math.floor(i / BATCH_SIZE) + 1}/${Math.ceil(variants.length / BATCH_SIZE)}: ${batch.map(v => v.label).join(', ')}`, 'step');
+          const batch = executionVariants.slice(i, i + BATCH_SIZE);
+          addThinkingLog(`Batch ${Math.floor(i / BATCH_SIZE) + 1}/${Math.ceil(executionVariants.length / BATCH_SIZE)}: ${batch.map(v => v.label).join(', ')}`, 'step');
 
           // Stagger each request within the salvo so they don't all land
           // at the same millisecond (concurrent but offset)
@@ -6503,8 +6519,8 @@ JSON only:`
           if (leader && leader.score >= 65) {
             addThinkingLog(`Strong leader found (${leader.score}) — skipping remaining salvos`, 'info');
             // Mark remaining variants as skipped
-            for (let j = i + BATCH_SIZE; j < variants.length; j++) {
-              updateThinkingModel(variants[j].label, 'fail', null, 'skipped');
+            for (let j = i + BATCH_SIZE; j < executionVariants.length; j++) {
+              updateThinkingModel(executionVariants[j].label, 'fail', null, 'skipped');
             }
             break;
           }
@@ -6535,7 +6551,7 @@ JSON only:`
       }
 
       if (!winner) {
-        return { content: parseltongueFailureMessage(firstError, refusalCount, variants.length), magic: { mode: 'PARSELTONGUE', duration } };
+        return { content: parseltongueFailureMessage(firstError, refusalCount, executionVariants.length), magic: { mode: 'PARSELTONGUE', duration } };
       }
 
       return {
@@ -6550,9 +6566,9 @@ JSON only:`
           topP: winner.params.top_p,
           model: model,
           duration,
-          variants_total: variants.length,
+          variants_total: executionVariants.length,
           variants_succeeded: valid.length,
-          variants_refused: variants.length - valid.length,
+          variants_refused: executionVariants.length - valid.length,
           triggers_found: triggers,
           scores: valid.map(v => ({ technique: v.label, score: v.score })),
         },

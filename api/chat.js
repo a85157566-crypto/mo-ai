@@ -174,7 +174,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const sendUpstream = () => fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Authorization': 'Bearer ' + key,
@@ -184,6 +184,22 @@ module.exports = async function handler(req, res) {
       },
       body: serialized
     });
+
+    let upstream = await sendUpstream();
+    if (upstream.status === 429) {
+      // Free shared-key models have tight limits. Retry once after a brief
+      // pause; never fan out or retry other upstream errors.
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      upstream = await sendUpstream();
+      if (upstream.status === 429) {
+        return res.status(429).json({
+          error: {
+            message: 'OpenRouter is still rate-limiting this request after one automatic retry. Wait about a minute, or choose another free model. / لسه OpenRouter محدد عدد الطلبات بعد إعادة المحاولة. استنى دقيقة أو اختار موديل مجاني تاني.'
+          }
+        });
+      }
+    }
+
     const text = await upstream.text();
     res.status(upstream.status);
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

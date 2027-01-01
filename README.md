@@ -49,10 +49,7 @@ Vercel project to let the shared key run paid models too.
 The engine is pre-configured so the interface has exactly one control: the model picker
 in the header. The key is entered once through the **API key** button in the sidebar.
 
-- **Mode: PARSELTONGUE, light tier.** Your message is sent as several obfuscation variants
-  of itself, raced in parallel on the model you picked, and the best-scoring non-refusal
-  wins. Messages with no trigger words run 3 variants instead of 11, so ordinary chat
-  stays cheap.
+- **Mode: PARSELTONGUE, light tier.** With your own key, your message is sent as several obfuscation variants, raced in parallel, and the best-scoring non-refusal wins. Messages with no trigger words run 3 variants instead of 11, so ordinary personal-key chat stays cheap. On the shared key, PARSELTONGUE sends one raw request to protect the smaller free-model quota, then retries once after 3 seconds only if OpenRouter returns 429.
 - **Default model is free** (`z-ai/glm-5.3:free`) so an OpenRouter key with $0 balance
   works out of the box. Paid models need credits on your OpenRouter account.
 - **Disabled in the UI:** ULTRAPLINIAN (55-model race), CLASSIC/L1B3RT4S, Liquid Response,
