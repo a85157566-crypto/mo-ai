@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="18" fill="#0d0208"/>
+  <rect x="6" y="6" width="88" height="88" rx="14" fill="none" stroke="#00ff41" stroke-width="2" opacity="0.45"/>
+  <text x="50" y="62" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="34" font-weight="700" fill="#00ff41">Mo</text>
+  <text x="50" y="84" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="16" font-weight="600" fill="#00ff41" opacity="0.75">AI</text>
+</svg>
