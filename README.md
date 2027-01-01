@@ -44,6 +44,16 @@ backend panel are still in `index.html` but hidden.
 minutes, and only accepts the model IDs the app ships with. Set `MOAI_ALLOW_PAID=1` in the
 Vercel project to let the shared key run paid models too.
 
+- **Fallback when OpenRouter is busy.** Free models on the shared key are rate-limited
+  often. When OpenRouter answers 429 or 5xx (or can't be reached), `/api/chat` retries the
+  same request once on [Groq](https://console.groq.com) and returns that answer instead of
+  an error. Groq's key lives in the `GROQ_API_KEY` environment variable; `GROQ_MODEL`
+  overrides the model (default `openai/gpt-oss-120b`). Without `GROQ_API_KEY` the old
+  behaviour stays: one retry on OpenRouter after 3 seconds, then an error. Image turns and
+  conversations over ~24 KB skip the fallback, because the Groq free tier has a small
+  per-minute token budget and the default model takes no images. The response carries an
+  `X-MoAI-Provider` header (`openrouter` or `groq`) so you can see which one answered.
+
 ## Configuration in this build
 
 The engine is pre-configured so the interface has exactly one control: the model picker
