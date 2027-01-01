@@ -6144,7 +6144,7 @@ JSON only:`
       if (!e && refusals > 0) {
         return `**The model refused.** It said no to all ${refusals} attempts. Try another model from the list, or send again.`;
       }
-      if (/401|unauthor|invalid.*key|no auth credentials/i.test(e)) {
+      if (/401|unauthor|invalid.*key|no auth credentials|user not found/i.test(e)) {
         return '**OpenRouter rejected the key.** Open 🔑 API key and paste a working key.';
       }
       if (/402|credit|insufficient|balance|quota/i.test(e)) {
@@ -6237,7 +6237,7 @@ JSON only:`
 
           if (!response.ok) {
             const errBody = await response.json().catch(() => ({}));
-            throw new Error(errBody.error?.message || `HTTP ${response.status}`);
+            throw new Error(`HTTP ${response.status}: ${errBody.error?.message || 'request failed'}`);
           }
 
           const data = await response.json();
