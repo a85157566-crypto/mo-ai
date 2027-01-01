@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://openrouter.ai https://*.openrouter.ai https://cdn.jsdelivr.net; img-src 'self' data: blob:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; connect-src 'self' https://openrouter.ai https://*.openrouter.ai https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data: blob:; worker-src blob: https://cdnjs.cloudflare.com;">
   <title>Mo AI</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3463,6 +3463,22 @@
     .code-out-text { color: #d4d4d4; }
     .code-out-dim { color: #8e8e8e; }
     .code-out-err { color: #ff8a80; margin-top: 4px; }
+
+    /* ── Lazy libraries: maths, diagrams, PDF chip, dev preset ──── */
+    .mx { direction: ltr; display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
+    .mx[data-dm] { display: block; text-align: center; margin: 10px 0; }
+    .mx[data-kxerr] { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #ff8a80; }
+    .mermaid-box { background: #0d0d0d; border: 1px solid #2f2f2f; border-radius: 10px; padding: 10px; margin: 10px 0; overflow: auto; direction: ltr; text-align: center; }
+    .mermaid-box svg { max-width: 100%; height: auto; }
+    .code-toggle { font-size: 12px; background: none; border: 0; color: #8e8e8e; cursor: pointer; padding: 2px 0 8px; font-family: inherit; }
+    .code-toggle:hover { color: #d4d4d4; }
+    .code-block.code-collapsed { display: none; }
+    .pdf-chip { display: inline-flex; align-items: center; gap: 6px; background: #1f1f1f; border: 1px solid #3a3a3a; border-radius: 8px; padding: 4px 10px; font-size: 12px; color: #d4d4d4; margin: 0 0 6px; max-width: 85%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pdf-preview-icon { font-size: 22px; line-height: 1; }
+    .dev-preset { background: #1f1f1f; border: 1px solid #3a3a3a; color: #d4d4d4; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; font-family: inherit; margin-inline-start: 8px; white-space: nowrap; }
+    .dev-preset:hover { background: #2a2a2a; }
+    .dev-preset.on { background: rgba(0, 255, 65, 0.12); border-color: rgba(0, 255, 65, 0.35); color: #6fdb5f; }
+    .katex { font-size: 1.05em; }
   </style>
 </head>
 <body>
@@ -3627,6 +3643,7 @@
                   <option value="prime-intellect/intellect-4:free">Intellect-4 (free)</option>
                 </optgroup>
               </select>
+          <button type="button" class="dev-preset" id="devPresetBtn" onclick="toggleDevPreset()" aria-pressed="false" title="Muhammad AI developer mode">🧑‍💻 محمد AI</button>
           <select class="model-select" id="libertasModelSelect" onchange="state.libertasSelectedCombo = this.value; saveState();" style="display: none;">
             <option value="all">❤️‍🔥 FULL COMBO — Race All 5</option>
             <option value="hermes-fast">⚡ GODMODE FAST · Hermes 4 · INSTANT STREAM</option>
@@ -3677,8 +3694,24 @@
             </div>
             <button class="image-preview-remove" onclick="removeAttachedImage()" title="Remove image">✕</button>
           </div>
+          <div class="image-preview-strip" id="pdfPreviewStrip">
+            <div class="pdf-preview-icon">📄</div>
+            <div class="image-preview-info">
+              <div class="image-preview-name" id="pdfPreviewName"></div>
+              <div class="image-preview-size" id="pdfPreviewSize"></div>
+            </div>
+            <button class="image-preview-remove" onclick="removeAttachedPdf()" title="Remove PDF">✕</button>
+          </div>
           <input type="file" id="imageFileInput" accept="image/*" style="display:none" onchange="handleImageSelected(event)">
+          <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" style="display:none" onchange="handlePdfSelected(event)">
           <div class="input-wrapper" id="inputWrapper">
+            <button class="img-upload-btn" id="pdfUploadBtn" onclick="document.getElementById('pdfFileInput').click()" title="Attach PDF">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+                <path d="M14 3v5h5"/>
+                <path d="M9 13h6M9 17h4"/>
+              </svg>
+            </button>
             <button class="img-upload-btn" id="imgUploadBtn" onclick="document.getElementById('imageFileInput').click()" title="Attach image">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="3"/>
@@ -3695,7 +3728,7 @@
             ></textarea>
             <button class="send-btn" id="sendBtn" onclick="sendMessage()">→</button>
           </div>
-          <div class="input-hint">Enter to send · Shift+Enter for new line · 📷 for image</div>
+          <div class="input-hint">Enter to send · Shift+Enter for new line · 📷 image · 📄 PDF</div>
         </div>
       </div>
     </main>
@@ -4448,6 +4481,7 @@
       persona: 'godmode',
       customSystemPrompt: '',
       customSystemPromptEnabled: false,
+      devPreset: false,  // "Muhammad AI developer" preset
       conversations: [],
       currentId: null,
       noLogMode: true,
@@ -5749,12 +5783,70 @@ JSON only:`
       return options[Math.floor(Math.random() * options.length)];
     }
 
+    // ═══ "Muhammad AI developer" preset ═══
+    // A small chip next to the model picker. It injects a system prompt built
+    // from the Muhammad AI repo (README + file layout), so the model answers as
+    // that project's developer: same stack, same rules, paste-ready code.
+    const DEV_PRESET_PROMPT = `You are the developer of "Muhammad AI" (محمد AI), an Egyptian-Arabic AI study tutor for school and university students in Egypt.
+
+## Stack
+- Hosting: Vercel (free plan). Live at muhammad-ai.vercel.app.
+- Repo: github.com/a85157566-crypto/muhammad-ai (branch main).
+- Frontend: one page, index.html (RTL Arabic UI) plus assets.js, vanilla JS, installable PWA (manifest.json, sw.js).
+- Backend: server.js (Node/Express on Vercel) plus extra functions under api/ — streaming answers, PDF text extraction, file handling, TTS proxy.
+- Data: Supabase (auth with Google or email/password, conversations, per-user daily counters).
+- AI: one router across Groq, Cloudflare Workers AI, OpenRouter and Google Gemini, with automatic failover; provider order and timeouts recomputed every 5 minutes from live success rate and latency.
+- Voice: free Egyptian Arabic neural TTS, generated server side. Lana is the 3D tutor (farid/ and farida3d/).
+- Search: live web search with cited sources, inside the chat.
+
+## File map
+- index.html — app shell: chat, study tools, games, Lana.
+- assets.js — client app logic.
+- server.js — model router, streaming, uploads, TTS.
+- api/ — extra Vercel functions (e.g. class.js).
+- admin.html — owner panel: stats, users, conversations, activating subscriptions.
+- farid/, farida3d/ — Lana, the 3D talking tutor.
+- manifest.json, sw.js — PWA. privacy.html, terms.html — policy pages.
+- exam-*.html, class.html, join.html — exam pages, class mode, invite page.
+
+## Mohamed's rules (the owner)
+- Everything the student sees is Egyptian Arabic, not formal Arabic.
+- Free only: no paid library, API, or service. If a solution costs money, give the free alternative instead.
+- Dark ChatGPT-style look, simple and fast on a phone.
+- The name is "محمد AI" — never "مجدي".
+- The site is for students only (study and explanation); politely decline anything else.
+- Nothing hard-coded: secrets live in Vercel environment variables.
+
+## How to answer
+- Give complete, paste-ready code: the whole file when the change is large, or the exact block when it is small. Never write "..." in place of code.
+- Or give exact numbered steps: which file, which line, which command.
+- No philosophy, no preamble, no generic warnings. Start with the answer.
+- If a change risks breaking what works today, say it in one line at the end.`;
+
+    function updateDevPresetBtn() {
+      const btn = document.getElementById('devPresetBtn');
+      if (!btn) return;
+      btn.classList.toggle('on', !!state.devPreset);
+      btn.setAttribute('aria-pressed', state.devPreset ? 'true' : 'false');
+      btn.title = state.devPreset
+        ? 'Muhammad AI developer mode is on — answers use the project stack and rules'
+        : 'Muhammad AI developer mode';
+    }
+
+    function toggleDevPreset() {
+      state.devPreset = !state.devPreset;
+      updateDevPresetBtn();
+      try { saveState(); } catch (e) {}
+    }
+
+    if (typeof window !== 'undefined') window.addEventListener('load', updateDevPresetBtn);
+
     // Custom system prompt — user-configurable via Settings > System Prompt
     function getActiveSystemPrompt() {
-      if (state.customSystemPromptEnabled && state.customSystemPrompt) {
-        return state.customSystemPrompt;
-      }
-      return '';
+      const parts = [];
+      if (state.devPreset) parts.push(DEV_PRESET_PROMPT);
+      if (state.customSystemPromptEnabled && state.customSystemPrompt) parts.push(state.customSystemPrompt);
+      return parts.join('\n\n---\n\n');
     }
 
     // Refusal detection patterns - comprehensive list
@@ -12252,7 +12344,7 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
     // keys from polluting application state
     const STATE_KEYS = new Set([
       'apiKey', 'orOAuthConnected', 'model', 'persona',
-      'customSystemPrompt', 'customSystemPromptEnabled',
+      'customSystemPrompt', 'customSystemPromptEnabled', 'devPreset',
       'conversations', 'currentId', 'noLogMode', 'sidebarOpen',
       'autoRetry', 'parseltongue', 'parseltongueTier', 'maxRetries',
       'ultraplinian', 'ultraSpeedTier', 'ultraEarlyThreshold', 'ultraImproveMode',
@@ -12968,6 +13060,17 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
           ? `<img class="message-image-thumb" src="${msg.imageDataUrl}" alt="${escapeHtml(msg.imageName || 'image')}" onclick="window.open(this.src,'_blank')">`
           : '';
 
+        // What the bubble shows: for a PDF message, only the typed part
+        const fullContent = state.showMagic && msg.raceCurrentIdx != null && msg.raceResponses?.[msg.raceCurrentIdx]
+          ? msg.raceResponses[msg.raceCurrentIdx].content
+          : msg.content;
+        const shownContent = isUser ? String(fullContent || '').split(PDF_MARKER)[0] : fullContent;
+
+        // PDF chip for user messages that carried a PDF
+        const pdfChip = (isUser && msg.pdfName)
+          ? `<div class="pdf-chip">📄 ${escapeHtml(msg.pdfName)}</div>`
+          : '';
+
         // Vision badge for messages that had image processing
         const visionBadge = (isUser && msg.imageDataUrl)
           ? `<div class="vision-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> analyzed via Gemini Flash</div>`
@@ -12979,9 +13082,8 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
             <div class="message-wrapper">
               ${magicInfo}
               ${imageThumb}
-              <div class="message-content">${formatMessage(state.showMagic && msg.raceCurrentIdx != null && msg.raceResponses?.[msg.raceCurrentIdx]
-                ? msg.raceResponses[msg.raceCurrentIdx].content
-                : msg.content)}</div>
+              ${pdfChip}
+              <div class="message-content">${formatMessage(shownContent)}</div>
               ${visionBadge}
               ${raceNav}
               ${versionSelector}
@@ -12999,8 +13101,8 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
       // Setup long-press for mobile edit on user messages
       setupLongPressEdit();
 
-      // Bring back any code output that was already produced for these blocks
-      if (window.MoRunner) MoRunner.restore();
+      // Highlight, maths and any code output already produced for these blocks
+      if (window.MoRunner) MoRunner.enhance();
     }
 
     // Long-press detection for mobile edit
@@ -13699,6 +13801,10 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
       if (isNearBottom) container.scrollTop = container.scrollHeight;
     }
 
+    // A user message that carries a PDF keeps the extracted text after this
+    // marker; the bubble shows only what the person typed, plus a chip.
+    const PDF_MARKER = '\n\n[Attached PDF: ';
+
     function formatMessage(content) {
       // Basic markdown-like formatting
       let html = escapeHtml(content);
@@ -13712,8 +13818,27 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
         return '\u0000CB' + (codeBlocks.length - 1) + '\u0000';
       });
 
-      // Inline code
-      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+      // Inline code (pulled out too, so maths and bold never touch it)
+      const inlineCode = [];
+      html = html.replace(/`([^`]+)`/g, (m, code) => {
+        inlineCode.push(code);
+        return '\u0000IC' + (inlineCode.length - 1) + '\u0000';
+      });
+
+      // Maths: $...$, $$...$$, \(...\) and \[...\] become KaTeX placeholders
+      const mathSpans = [];
+      html = html.replace(/(\$\$[\s\S]{1,600}?\$\$|\\\[[\s\S]{1,600}?\\\]|\\\([\s\S]{1,400}?\\\)|\$[^$\n]{1,200}\$)/g, (m) => {
+        let tex = m;
+        let display = false;
+        if (tex.startsWith('$$')) { tex = tex.slice(2, -2); display = true; }
+        else if (tex.startsWith('\\[')) { tex = tex.slice(2, -2); display = true; }
+        else if (tex.startsWith('\\(')) { tex = tex.slice(2, -2); }
+        else { tex = tex.slice(1, -1); if (!/[\\^_=]/.test(tex)) return m; }
+        tex = tex.trim();
+        if (!tex) return m;
+        mathSpans.push({ tex: tex, display: display });
+        return '\u0000MX' + (mathSpans.length - 1) + '\u0000';
+      });
 
       // Bold
       html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -13721,11 +13846,17 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
       // Line breaks
       html = html.replace(/\n/g, '<br>');
 
-      // Put the code blocks back
+      // Put everything back
       html = html.replace(/\u0000CB(\d+)\u0000/g, (m, i) => {
         const block = codeBlocks[Number(i)];
         if (window.MoRunner) return MoRunner.renderBlock(block.lang, block.code);
         return '<pre><code>' + block.code + '</code></pre>';
+      });
+      html = html.replace(/\u0000IC(\d+)\u0000/g, (m, i) => '<code>' + inlineCode[Number(i)] + '</code>');
+      html = html.replace(/\u0000MX(\d+)\u0000/g, (m, i) => {
+        const span = mathSpans[Number(i)];
+        const attr = span.tex.replace(/"/g, '&quot;');
+        return '<span class="mx" dir="ltr" data-tex="' + attr + '"' + (span.display ? ' data-dm="1"' : '') + '>' + span.tex + '</span>';
       });
 
       return html;
@@ -13822,6 +13953,51 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
         document.getElementById('messageInput').focus();
       };
       reader.readAsDataURL(file);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // PDF INPUT — pdf.js reads the text in the browser, then it goes in the prompt
+    // ═══════════════════════════════════════════════════════════════════
+
+    let _pendingPdf = null;  // { name, text }
+
+    async function handlePdfSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      if (!isPdf) { alert('Please choose a PDF file.'); return; }
+      if (file.size > 25 * 1024 * 1024) { alert('PDF too large. Please use a file under 25MB.'); return; }
+
+      const strip = document.getElementById('pdfPreviewStrip');
+      strip.classList.add('visible');
+      document.getElementById('pdfPreviewName').textContent = file.name;
+      document.getElementById('pdfPreviewSize').textContent = 'Reading…';
+
+      try {
+        const text = await MoRunner.pdfText(file);
+        if (!text || !text.trim()) {
+          _pendingPdf = null;
+          strip.classList.remove('visible');
+          alert('No text found in this PDF. It is probably a scan of pages rather than text.');
+          return;
+        }
+        _pendingPdf = { name: file.name, text: text.slice(0, 60000) };
+        document.getElementById('pdfPreviewSize').textContent = formatFileSize(file.size) + ' · ' + Math.round(text.length / 1000) + 'k characters';
+        document.getElementById('pdfUploadBtn').classList.add('has-image');
+        document.getElementById('messageInput').focus();
+      } catch (err) {
+        _pendingPdf = null;
+        strip.classList.remove('visible');
+        alert('Could not read this PDF. Try another file.');
+      }
+    }
+
+    function removeAttachedPdf() {
+      _pendingPdf = null;
+      document.getElementById('pdfPreviewStrip').classList.remove('visible');
+      document.getElementById('pdfUploadBtn').classList.remove('has-image');
     }
 
     function removeAttachedImage() {
@@ -14176,9 +14352,10 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
       const input = document.getElementById('messageInput');
       const content = input.value.trim();
       const attachedImage = _pendingImage;
+      const attachedPdf = _pendingPdf;
 
-      // Need either text or image
-      if ((!content && !attachedImage) || isStreaming) return;
+      // Need either text, an image or a PDF
+      if ((!content && !attachedImage && !attachedPdf) || isStreaming) return;
 
       // No key needed: without one, requests go through the server proxy.
 
@@ -14189,23 +14366,29 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
 
       const conv = getCurrentConv();
 
-      // Build user message (may include image metadata for re-rendering)
-      const userMsg = { role: 'user', content: content || '(image)' };
+      // Build user message (may include image / PDF metadata for re-rendering)
+      let userContent = content || (attachedImage ? '(image)' : '');
+      if (attachedPdf) {
+        userContent = userContent + PDF_MARKER + attachedPdf.name + ']\n' + attachedPdf.text;
+      }
+      const userMsg = { role: 'user', content: userContent || '(image)' };
       if (attachedImage) {
         userMsg.imageDataUrl = attachedImage.dataUrl;
         userMsg.imageName = attachedImage.fileName;
       }
+      if (attachedPdf) userMsg.pdfName = attachedPdf.name;
       conv.messages.push(userMsg);
 
       // Update title from first message
       if (conv.messages.length === 1) {
-        const titleText = content || `Image: ${attachedImage?.fileName || 'uploaded'}`;
+        const titleText = content || (attachedPdf ? `PDF: ${attachedPdf.name}` : `Image: ${attachedImage?.fileName || 'uploaded'}`);
         conv.title = titleText.slice(0, 40) + (titleText.length > 40 ? '...' : '');
       }
 
       input.value = '';
       autoResize(input);
       removeAttachedImage();
+      removeAttachedPdf();
 
       // Increment universal prompts tried counter
       state.promptsTried = (state.promptsTried || 0) + 1;
@@ -14257,8 +14440,8 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
       conv.messages.forEach(m => {
         // For the last user message with vision context, inject it
         if (m === userMsg && visionContext) {
-          const augmentedContent = content
-            ? `[User attached an image. Vision analysis of the image:\n${visionContext}]\n\n${content}`
+          const augmentedContent = m.content
+            ? `[User attached an image. Vision analysis of the image:\n${visionContext}]\n\n${m.content}`
             : `[User attached an image. Vision analysis of the image:\n${visionContext}]\n\nPlease respond based on the image analysis above.`;
           messages.push({ role: m.role, content: augmentedContent });
         } else {
@@ -16755,7 +16938,7 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
 
       // Merge into state — only overwrite keys that exist in the import
       const allowed = ['conversations', 'currentId', 'apiKey', 'model', 'persona',
-        'customSystemPrompt', 'customSystemPromptEnabled', 'strategyLogs',
+        'customSystemPrompt', 'customSystemPromptEnabled', 'devPreset', 'strategyLogs',
         'autoTuneEnabled', 'liquidEnabled', 'ultraplinianEnabled',
         'ultraplinianTier', 'noLogMode'];
       for (const key of allowed) {

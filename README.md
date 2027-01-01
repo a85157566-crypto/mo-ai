@@ -54,6 +54,50 @@ Vercel project to let the shared key run paid models too.
   per-minute token budget and the default model takes no images. The response carries an
   `X-MoAI-Provider` header (`openrouter` or `groq`) so you can see which one answered.
 
+## Code running and lazy libraries
+
+Every fenced code block in a reply gets a **Run** button with its output (and
+any error) underneath:
+
+- **Python** runs on [Pyodide](https://pyodide.org) `314.0.8` — the same version
+  as Muhammad AI — inside a module Web Worker. The engine is downloaded on the
+  first run only (~10 MB), output is captured through `setStdout`/`setStderr`,
+  a traceback is shown as `Type: message (line N)`, and a run that takes longer
+  than 15s is terminated. `input()` is refused with a clear message.
+- **JavaScript** runs in a throwaway sandboxed iframe with `console.log`/`error`
+  captured. Runtime and syntax errors come back with the stack.
+
+Nothing runs on a server and nothing costs money. Both sandboxes are opaque
+origins, so a snippet cannot touch this page or read the API key in
+`localStorage`.
+
+The rest of the libraries load only when a reply needs them, from free CDNs at
+pinned versions (the same ones Muhammad AI uses):
+
+| Library | Version | When it loads |
+| --- | --- | --- |
+| [highlight.js](https://highlightjs.org) | 11.9.0 | the first code block |
+| [KaTeX](https://katex.org) | 0.16.11 | the first `$...$` / `$$...$$` |
+| [Mermaid](https://mermaid.js.org) | 12.4.1 | the first ```` ```mermaid ```` block |
+| [pdf.js](https://mozilla.github.io/pdf.js/) | 3.11.174 | the first PDF you attach |
+| Pyodide | 314.0.8 | the first Python block you run |
+
+**PDFs.** The 📄 button reads a PDF in the browser (up to 25 MB, first 120
+pages) and puts its text in the prompt; the bubble shows a file chip instead of
+the extracted text. Scans with no text layer are refused with a message.
+
+The Content-Security-Policy in `index.html` allows exactly those CDN origins,
+`blob:` workers and `wasm-unsafe-eval` for WebAssembly. No `unsafe-eval`.
+
+## Muhammad AI developer preset
+
+The 🧑‍💻 **محمد AI** chip next to the model picker injects a system prompt built
+from the Muhammad AI repository: its stack (Vercel, Supabase, the Groq /
+Cloudflare / OpenRouter / Gemini router, `index.html` + `server.js`), its file
+map, and the owner's rules (Egyptian Arabic, free tools only, dark ChatGPT look,
+students only, no secrets in code). Answers come back as paste-ready code or
+exact steps. The choice is remembered per browser; no keys are included.
+
 ## Configuration in this build
 
 The engine is pre-configured so the interface has exactly one control: the model picker
