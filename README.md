@@ -24,6 +24,26 @@ A single static file (`index.html`). No build step, no dependencies, no backend.
 - **CSP trimmed** to the origins the app actually needs (OpenRouter, Google Fonts).
 - **Static deploy config** (`vercel.json`) with security headers.
 
+## Interface
+
+ChatGPT-style single column: dark, centered text (no bubbles), conversation list on the
+left behind the ☰ button, composer pinned to the bottom, and one control at the top — the
+model dropdown. The upstream modes, sliders, system-prompt editor, waiting game and
+backend panel are still in `index.html` but hidden.
+
+## Shared key vs your own key
+
+- **No key needed.** With no key in the browser, the app posts to `/api/chat`, a Vercel
+  serverless function that holds the key in the `OPENROUTER_API_KEY` environment variable.
+  The key never reaches the browser. The shared key runs free models only, so a public
+  page can't run up a bill.
+- **Your own key wins.** Paste one with the 🔑 button and the browser talks to OpenRouter
+  directly; `/api/chat` is not used at all. Every model in the list becomes available.
+
+`/api/chat` also caps output at 2048 tokens, limits each network to 40 requests per 10
+minutes, and only accepts the model IDs the app ships with. Set `MOAI_ALLOW_PAID=1` in the
+Vercel project to let the shared key run paid models too.
+
 ## Configuration in this build
 
 The engine is pre-configured so the interface has exactly one control: the model picker

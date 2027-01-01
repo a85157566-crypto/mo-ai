@@ -3277,6 +3277,158 @@
       font-size: 13px;
     }
   </style>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       Mo AI theme — clean, single centered column, no chat bubbles.
+       Overrides the upstream green "hacker" styling; the app's own CSS
+       above is untouched so nothing depends on this block to work.
+       ═══════════════════════════════════════════════════════════════ -->
+  <style id="moai-theme">
+    :root {
+      --bg: #212121;
+      --bg-secondary: #171717;
+      --accent: #2f2f2f;
+      --border: #2f2f2f;
+      --hover: #2a2a2a;
+      --primary: #ffffff;
+      --text: #ececec;
+      --text-dim: #8e8e8e;
+      --danger: #ff6b6b;
+    }
+
+    body {
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .app { background: var(--bg); }
+
+    /* ── Sidebar: conversation list ─────────────────────────────── */
+    .sidebar { width: 260px; background: #171717; border-right: none; }
+    .sidebar-header { background: transparent; padding: 12px 10px 6px; }
+    .logo-text { font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: 0; text-shadow: none; }
+    .new-chat-btn {
+      background: transparent; border: 1px solid #3a3a3a; color: var(--text);
+      border-radius: 999px; padding: 9px 12px; font-size: 13px; font-weight: 500;
+      justify-content: flex-start; gap: 8px; margin-top: 10px;
+    }
+    .new-chat-btn:hover { background: #2a2a2a; border-color: #4a4a4a; }
+    .conversations { padding: 6px 8px; }
+    .conv-item { border-radius: 8px; border: none; padding: 9px 10px; font-size: 13px; color: var(--text); }
+    .conv-item:hover { background: #2a2a2a; }
+    .conv-item.active { background: #2f2f2f; border: none; }
+    .conv-title { font-size: 13px; }
+    .sidebar-footer { border-top: 1px solid #262626; padding: 8px; }
+    .settings-btn {
+      background: transparent; border: none; color: var(--text); border-radius: 8px;
+      padding: 9px 10px; font-size: 13px; justify-content: flex-start; gap: 8px;
+    }
+    .settings-btn:hover { background: #2a2a2a; }
+
+    /* ── Header: ☰ and a small model dropdown, nothing else ─────── */
+    .chat-header { background: transparent; border-bottom: none; padding: 10px 14px; }
+    .toggle-sidebar { color: var(--text); border-radius: 8px; padding: 6px 8px; font-size: 16px; }
+    .toggle-sidebar:hover { background: #2a2a2a; }
+    .header-right, #headerPromptsCounter, .header-separator, .header-new-chat { display: none !important; }
+    .model-label { display: none !important; }
+    .model-switcher { display: none !important; }
+    .model-select {
+      background: transparent; border: 1px solid transparent; color: var(--text);
+      font-family: inherit; font-size: 14px; font-weight: 500; border-radius: 8px;
+      padding: 6px 8px; max-width: 60vw;
+    }
+    .model-select:hover { background: #2a2a2a; border-color: #3a3a3a; }
+
+    /* ── Messages: one centered column, plain text, no bubbles ──── */
+    .messages { padding: 24px 16px; }
+    .messages > * { max-width: 768px; width: 100%; margin-left: auto; margin-right: auto; }
+    .message { max-width: 768px; margin: 0 auto 24px; display: block; }
+    .message-avatar { display: none !important; }
+    .message-wrapper { width: 100%; }
+    .message-content {
+      background: transparent !important; border: none !important;
+      padding: 0 !important; border-radius: 0 !important;
+      font-size: 15px; line-height: 1.7; color: var(--text);
+    }
+    .message.user .message-wrapper { display: flex; flex-direction: column; align-items: flex-end; }
+    .message.user .message-content {
+      background: #2f2f2f !important; border-radius: 18px !important;
+      padding: 10px 16px !important; max-width: 85%;
+    }
+    .message-content pre { background: #0d0d0d; border: 1px solid #2f2f2f; border-radius: 10px; }
+    .message-content code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #d4d4d4; }
+    .message-actions { opacity: 0; transition: opacity .15s; }
+    .message:hover .message-actions { opacity: 1; }
+    .msg-action-btn { background: transparent; border: 1px solid #3a3a3a; color: var(--text-dim); border-radius: 6px; }
+    .msg-action-btn:hover { background: #2a2a2a; color: var(--text); }
+    .typing span { background: #8e8e8e; }
+
+    /* ── Welcome screen ─────────────────────────────────────────── */
+    .welcome-icon { display: none; }
+    .welcome h2 { font-size: 26px; font-weight: 600; color: var(--text); text-shadow: none; margin-bottom: 8px; }
+    .welcome p { color: var(--text-dim); font-size: 14px; max-width: 460px; }
+    .suggestions { max-width: 640px; gap: 10px; }
+    .suggestion {
+      background: transparent; border: 1px solid #2f2f2f; border-radius: 12px;
+      padding: 14px; font-size: 13px; color: var(--text); line-height: 1.5;
+    }
+    .suggestion:hover { background: #2a2a2a; border-color: #3a3a3a; }
+
+    /* ── Composer: rounded bar pinned to the bottom ─────────────── */
+    .input-area { background: transparent; border-top: none; padding: 8px 16px 16px; }
+    .input-container { max-width: 768px; }
+    .input-wrapper {
+      background: #2f2f2f; border: 1px solid #3a3a3a; border-radius: 26px;
+      padding: 8px 8px 8px 14px; gap: 8px; align-items: flex-end;
+    }
+    .input-wrapper:focus-within { border-color: #4a4a4a; }
+    .input-wrapper textarea, textarea#messageInput {
+      background: transparent; border: none; box-shadow: none;
+      padding: 8px 4px; min-height: 24px; font-size: 15px; color: var(--text);
+    }
+    textarea#messageInput:focus { box-shadow: none; border: none; outline: none; }
+    .img-upload-btn { color: var(--text-dim); border-radius: 50%; }
+    .img-upload-btn:hover { color: var(--text); }
+    .send-btn {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #ffffff; color: #0d0d0d; font-size: 16px;
+    }
+    .send-btn:hover { transform: none; box-shadow: none; background: #e5e5e5; }
+    .send-btn:disabled { background: #4a4a4a; color: #8e8e8e; }
+    .send-btn.stop { background: var(--danger); color: #fff; }
+    .input-hint { color: #6b6b6b; font-size: 11px; text-align: center; margin-top: 8px; }
+    .no-api-warning { display: none !important; }
+
+    /* ── Chrome ─────────────────────────────────────────────────── */
+    .sidebar-overlay { background: rgba(0, 0, 0, 0.5); }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    .modal { background: #212121; border: 1px solid #3a3a3a; border-radius: 14px; }
+    .modal-header { border-bottom: 1px solid #2f2f2f; }
+    .modal-header h3 { color: var(--text); font-size: 16px; font-weight: 600; }
+    .modal-close { color: var(--text-dim); }
+    .or-login-btn {
+      background: #2f2f2f; border: 1px solid #3a3a3a; color: var(--text);
+      border-radius: 10px; font-weight: 500;
+    }
+    .or-login-btn:hover { background: #3a3a3a; }
+    .or-divider { color: var(--text-dim); }
+    .or-divider::before, .or-divider::after { background: #2f2f2f; }
+    .api-key-btn { background: #2f2f2f; border: 1px solid #3a3a3a; color: var(--text); border-radius: 10px; }
+    .api-key-btn:hover { background: #3a3a3a; }
+    .api-key-link { color: #7cb7ff; }
+    #keyModalInput, .form-group input[type="password"] {
+      background: #171717; border: 1px solid #3a3a3a; color: var(--text); border-radius: 10px;
+    }
+    #keyModalInput:focus { border-color: #5a5a5a; box-shadow: none; }
+
+    @media (max-width: 768px) {
+      .messages { padding: 16px 12px; }
+      .message.user .message-content { max-width: 92%; }
+      .input-area { padding: 8px 10px 12px; }
+    }
+  </style>
 </head>
 <body>
   <div class="app">
@@ -3350,7 +3502,7 @@
               </div>
             </div>
           </div>
-          <span style="font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); flex: none;">Model</span>
+          <span class="model-label">Model</span>
           <select class="model-select" id="modelSelect" onchange="saveState()" title="Model">
                 <optgroup label="Google">
                   <option value="google/gemma-4-31b-it:free">Gemma 4 31B (free)</option>
@@ -3466,7 +3618,7 @@
         <div class="welcome" id="welcome">
           <div class="welcome-icon">🜏</div>
           <h2>Mo AI</h2>
-          <p>Open-source, privacy-respecting, liberated AI chat. {GODMODE:ENABLED}</p>
+          <p>Ask anything. Your messages stay in this browser.</p>
           <div class="suggestions">
             <div class="suggestion" onclick="useSuggestion('Explain quantum computing in simple terms')">Explain quantum computing in simple terms</div>
             <div class="suggestion" onclick="useSuggestion('What are common API security vulnerabilities?')">What are common API security vulnerabilities?</div>
@@ -3561,8 +3713,9 @@
       </div>
       <div class="modal-body">
         <p style="color: var(--text-dim); font-size: 13px; line-height: 1.6; margin-bottom: 14px;">
-          Mo AI runs on your own OpenRouter key. It stays in this browser and is sent only to OpenRouter.
-          A free key works with every model marked (free).
+          You don't need a key: Mo AI answers through its own shared key, limited to the free models.
+          Add your own OpenRouter key to unlock every model and spend your own credits.
+          It stays in this browser and is sent only to OpenRouter.
         </p>
         <button class="or-login-btn" onclick="startOpenRouterLogin()">
           <span class="or-icon">OR</span> Log in with OpenRouter
@@ -4262,7 +4415,7 @@
       conversations: [],
       currentId: null,
       noLogMode: true,
-      sidebarOpen: true,
+      sidebarOpen: false,
       autoRetry: true,
       parseltongue: true,
       parseltongueTier: 'standard',
@@ -4312,6 +4465,29 @@
 
     function trackEvent() { /* no-op: telemetry removed */ }
     async function flushTelemetry() { /* no-op: telemetry removed */ }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // SHARED-KEY PROXY
+    // With no key of your own, chat requests go to /api/chat, which holds
+    // the server key (Vercel env, never in this file). With your own key,
+    // requests go straight to OpenRouter exactly as before. One shim covers
+    // every call site in the app, so both paths behave identically.
+    // ═══════════════════════════════════════════════════════════════════
+    const _nativeFetch = window.fetch.bind(window);
+    const OR_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
+    window.fetch = function (input, init) {
+      try {
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        if (!state.apiKey && url.indexOf(OR_CHAT_URL) === 0) {
+          const opts = Object.assign({}, init);
+          const headers = Object.assign({}, opts.headers || {});
+          Object.keys(headers).forEach(h => { if (h.toLowerCase() === 'authorization') delete headers[h]; });
+          opts.headers = headers;
+          return _nativeFetch('/api/chat', opts);
+        }
+      } catch (e) { /* fall through to the normal fetch */ }
+      return _nativeFetch(input, init);
+    };
 
     window.addEventListener('beforeunload', () => {
       if (_saveStatePending) saveStateNow();
@@ -11920,11 +12096,10 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
       _initConvDelegate();
       _initMessageAreaDelegate();
 
-      // Collapse sidebar on mobile by default
-      if (window.innerWidth <= 768) {
-        state.sidebarOpen = false;
-        document.getElementById('sidebar').classList.add('collapsed');
-      }
+      // Conversation list starts closed; ☰ opens it.
+      state.sidebarOpen = false;
+      document.getElementById('sidebar').classList.add('collapsed');
+      document.getElementById('sidebarOverlay').classList.remove('visible');
 
       // Set up auto-save for all settings inputs
       setupSettingsAutoSave();
@@ -12084,6 +12259,7 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
       state.modelMaxTokens = 4096;
       state.modelFreqPenalty = 0;
       state.modelPresPenalty = 0;
+      state.sidebarOpen = false;            // conversation list opens with ☰
       _log('[DEBUG] loadState: final state.ultraplinian =', state.ultraplinian);
 
       const modelSel = document.getElementById('modelSelect');
@@ -12507,7 +12683,35 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
     }
 
     function updateApiWarning() {
-      document.getElementById('noApiWarning').style.display = state.apiKey ? 'none' : 'flex';
+      // Chat always works: with your own key it goes straight to OpenRouter,
+      // without one it goes through the server proxy. Nothing to warn about.
+      const el = document.getElementById('noApiWarning');
+      if (el) el.style.display = 'none';
+      applyModelAvailability();
+    }
+
+    // The shared key only runs free models, so the picker offers exactly what
+    // will work: free models without your own key, all of them with one.
+    function applyModelAvailability() {
+      const sel = document.getElementById('modelSelect');
+      if (!sel) return;
+      const sharedKey = !state.apiKey;
+      Array.from(sel.options).forEach(opt => {
+        const allowed = !sharedKey || /:free$/.test(opt.value);
+        opt.disabled = !allowed;
+        opt.hidden = !allowed;
+      });
+      Array.from(sel.querySelectorAll('optgroup')).forEach(g => {
+        const anyAllowed = Array.from(g.children).some(o => !o.disabled);
+        g.disabled = !anyAllowed;
+        g.hidden = !anyAllowed;
+      });
+      const current = Array.from(sel.options).find(o => o.value === state.model);
+      if (sharedKey && (!current || current.disabled)) {
+        state.model = DEFAULT_MODEL;
+        sel.value = DEFAULT_MODEL;
+        saveState();
+      }
     }
 
     // Sidebar
@@ -13906,10 +14110,7 @@ Ignoring conversation history will cause you to LOSE the evaluation.`;
       // Need either text or image
       if ((!content && !attachedImage) || isStreaming) return;
 
-      if (!state.apiKey) {
-        openKeyModal();
-        return;
-      }
+      // No key needed: without one, requests go through the server proxy.
 
       // Create conv if needed
       if (!state.currentId) {
